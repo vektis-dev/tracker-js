@@ -39,7 +39,7 @@ export const ERROR_CATALOG: Readonly<Record<ErrorCode, VektisErrorEntry>> = Obje
     docsAnchor: `${DOCS_BASE}#invalid-api-key`,
     hypotheses: [
       "API key was revoked or rotated in vektis.io",
-      "Wrong key for the environment (vk_test_ vs vk_live_)",
+      "Key copied from a different VEKTIS environment or organization",
       "Typo or truncation in the env var that holds the key",
     ],
   },
@@ -152,21 +152,22 @@ export const ERROR_CATALOG: Readonly<Record<ErrorCode, VektisErrorEntry>> = Obje
   },
   VEK_TRK_TEST_KEY_NON_LOCAL: {
     code: "VEK_TRK_TEST_KEY_NON_LOCAL",
-    message: "Test API key (vk_test_) used on a non-local hostname.",
+    message:
+      "Development or staging API key (vk_pub_dev_ / vk_pub_stg_) used on a non-local hostname. Its events are stored as non-production and do not count toward impact results.",
     actionItem:
-      "Use vk_live_ on production hostnames; vk_test_ is for setup verification on localhost.",
+      "Use your production key (vk_pub_prd_) on your live site. Development and staging keys are for localhost and test deployments.",
     docsAnchor: `${DOCS_BASE}#test-key-non-local`,
     hypotheses: [
       "Wrong env var wired in production",
       "Stale .env.production committed",
-      "Preview deploy using staging key on a non-local URL",
+      "Preview or staging deploy using a non-production key (expected there; no action needed)",
     ],
   },
   VEK_TRK_LIVE_KEY_LOCAL: {
     code: "VEK_TRK_LIVE_KEY_LOCAL",
-    message: "Live API key (vk_live_) used on a local hostname.",
+    message: "Production API key (vk_pub_prd_) used on a local hostname.",
     actionItem:
-      "Use vk_test_ for local development to avoid dirtying production analytics.",
+      "Use your development key (vk_pub_dev_) locally so test events do not count toward production results.",
     docsAnchor: `${DOCS_BASE}#live-key-local`,
     hypotheses: [
       "Production .env loaded in local dev",
@@ -191,7 +192,7 @@ export const ERROR_CATALOG: Readonly<Record<ErrorCode, VektisErrorEntry>> = Obje
       "Generate a publishable key at vektis.io/settings/api-keys (scope: publishable) and call vektis.init() with that key.",
     docsAnchor: `${DOCS_BASE}#non-publishable-key`,
     hypotheses: [
-      "Server-side key (vk_test_/vk_live_) accidentally shipped to the browser",
+      "Server-side key (vk_dev_ / vk_stg_ / vk_prd_) accidentally shipped to the browser",
       "Publishable key not yet generated for this org",
       "Env var wired to the wrong key type",
     ],

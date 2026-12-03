@@ -342,6 +342,7 @@ Each entry carries `{ code, message, actionItem, docsAnchor, hypotheses }`. The 
 
 ## What changed recently
 
+- **Wrong-environment key warnings now match real keys.** A development key (`vk_pub_dev_`) on a non-local hostname now warns with `VEK_TRK_TEST_KEY_NON_LOCAL` even without debug mode, because those events never count toward impact results; a staging key (`vk_pub_stg_`) there warns in debug mode only. A production key (`vk_pub_prd_`) on localhost warns with `VEK_TRK_LIVE_KEY_LOCAL` in debug mode. Both previously checked `vk_test_` / `vk_live_` prefixes VEKTIS never issues, so they never fired.
 - **`initFromDataset(el?)` bootstraps ESM / importmap hosts.** Script-tag auto-init relies on `document.currentScript`, which is `null` for module scripts — so `data-vektis-*` attributes were silently ignored in Rails importmap and similar no-build ESM setups. The SDK now warns with `VEK_TRK_AUTOINIT_UNAVAILABLE` when it sees the attributes but can't use them, and `initFromDataset()` gives those hosts the same one-liner bootstrap.
 - **`session.active` is no longer fired automatically.** Calling `init()` no longer enqueues a `session.active` event behind the scenes. If you want session counts in your VEKTIS dashboard, call `vektis.track("session.active")` explicitly after `identify()`. The `autoSessionActive` config option has been removed.
 - **The API key now travels in the request body on the `sendBeacon` (page-unload) path** — no more `?key=` in the URL. Keys never appear in browser history or server access logs.

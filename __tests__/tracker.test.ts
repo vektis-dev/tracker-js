@@ -239,59 +239,63 @@ describe("tracker.track / customer_id injection", () => {
   });
 });
 
-describe("tracker.applyKeyHeuristics (debug mode only)", () => {
-  test("vk_test_ on non-local hostname warns", () => {
+describe("tracker.applyKeyHeuristics", () => {
+  const warned = (code: string) =>
+    (console.warn as jest.Mock).mock.calls.some((c) => String(c[0]).includes(code));
+
+  function initWith(apiKey: string, hostname: string, debug: boolean) {
     const t = new Tracker({
       fetchFn: makeFetch() as any,
-      getHostname: () => "app.example.com",
+      getHostname: () => hostname,
     });
-    t.init({ apiKey: "vk_test_abc", debug: true });
-    expect(
-      (console.warn as jest.Mock).mock.calls.some((c) =>
-        String(c[0]).includes("VEK_TRK_TEST_KEY_NON_LOCAL")
-      )
-    ).toBe(true);
+    t.init({ apiKey, debug });
+  }
+
+  const keys = [
+    "vk_pub_dev_abc",
+    "vk_pub_stg_abc",
+    "vk_pub_prd_abc",
+    "vk_dev_abc",
+    "vk_stg_abc",
+    "vk_prd_abc",
+  ];
+  const hosts = ["localhost", "127.0.0.1", "my-mac.local", "app.example.com"];
+  const cases = keys.flatMap((key) =>
+    hosts.flatMap((host) =>
+      [true, false].map((debug) => {
+        const isProd = key.includes("_prd_");
+        const isLocal = host !== "app.example.com";
+        return {
+          key,
+          host,
+          debug,
+          nonLocal: !isProd && !isLocal && (key.includes("_dev_") || debug),
+          local: isProd && isLocal && debug,
+        };
+      })
+    )
+  );
+
+  test.each(cases)(
+    "$key on $host (debug=$debug): non-local warning=$nonLocal, local warning=$local",
+    ({ key, host, debug, nonLocal, local }) => {
+      initWith(key, host, debug);
+      expect(warned("VEK_TRK_TEST_KEY_NON_LOCAL")).toBe(nonLocal);
+      expect(warned("VEK_TRK_LIVE_KEY_LOCAL")).toBe(local);
+    }
+  );
+
+  test("keys without an environment prefix never trigger either warning", () => {
+    initWith("vk_test_abc", "app.example.com", true);
+    initWith("vk_live_abc", "localhost", true);
+    expect(warned("VEK_TRK_TEST_KEY_NON_LOCAL")).toBe(false);
+    expect(warned("VEK_TRK_LIVE_KEY_LOCAL")).toBe(false);
   });
 
-  test("vk_live_ on localhost warns", () => {
-    const t = new Tracker({
-      fetchFn: makeFetch() as any,
-      getHostname: () => "localhost",
-    });
-    t.init({ apiKey: "vk_live_abc", debug: true });
-    expect(
-      (console.warn as jest.Mock).mock.calls.some((c) =>
-        String(c[0]).includes("VEK_TRK_LIVE_KEY_LOCAL")
-      )
-    ).toBe(true);
-  });
-
-  test("vk_test_ on localhost is silent", () => {
-    const t = new Tracker({
-      fetchFn: makeFetch() as any,
-      getHostname: () => "localhost",
-    });
-    t.init({ apiKey: "vk_test_abc", debug: true });
-    expect(
-      (console.warn as jest.Mock).mock.calls.some(
-        (c) =>
-          String(c[0]).includes("VEK_TRK_TEST_KEY_NON_LOCAL") ||
-          String(c[0]).includes("VEK_TRK_LIVE_KEY_LOCAL")
-      )
-    ).toBe(false);
-  });
-
-  test("debug=false suppresses both heuristics", () => {
-    const t = new Tracker({
-      fetchFn: makeFetch() as any,
-      getHostname: () => "app.example.com",
-    });
-    t.init({ apiKey: "vk_test_abc", debug: false });
-    expect(
-      (console.warn as jest.Mock).mock.calls.some((c) =>
-        String(c[0]).includes("VEK_TRK_TEST_KEY_NON_LOCAL")
-      )
-    ).toBe(false);
+  test("no hostname (non-browser) skips both warnings", () => {
+    const t = new Tracker({ fetchFn: makeFetch() as any, getHostname: () => null });
+    t.init({ apiKey: "vk_pub_dev_abc", debug: true });
+    expect(warned("VEK_TRK_TEST_KEY_NON_LOCAL")).toBe(false);
   });
 });
 
