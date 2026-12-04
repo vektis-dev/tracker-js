@@ -21,7 +21,10 @@ export const MAX_PROPS_BYTES = 8192;
 export const MAX_RETRIES = 5;
 export const MAX_PRE_INIT_QUEUE = 1000;
 
-// Local-hostname patterns for the test/live key heuristics.
+// The VEKTIS environment a key belongs to: vk_pub_dev_…, vk_stg_…, vk_pub_prd_….
+export const KEY_ENVIRONMENT_PATTERN = /^vk_(?:pub_)?(dev|stg|prd)_/;
+
+// Local-hostname patterns for the wrong-environment key heuristics.
 export const LOCAL_HOSTNAME_PATTERNS = [
   /^localhost$/i,
   /^127\.0\.0\.1$/,

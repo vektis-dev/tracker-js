@@ -6,6 +6,7 @@ import {
   DEFAULT_ENDPOINT,
   FLUSH_INTERVAL_MS,
   FLUSH_THRESHOLD,
+  KEY_ENVIRONMENT_PATTERN,
   LOCAL_HOSTNAME_PATTERNS,
 } from "./constants.js";
 import { logFromCatalog } from "./errors.js";
@@ -222,15 +223,19 @@ export class Tracker {
   }
 
   private applyKeyHeuristics(): void {
-    if (!this.config?.debug) return;
+    if (!this.config) return;
     const hostname = this.getHostname();
     if (!hostname) return;
+    const env = KEY_ENVIRONMENT_PATTERN.exec(this.config.apiKey)?.[1];
+    if (!env) return;
     const isLocal = LOCAL_HOSTNAME_PATTERNS.some((p) => p.test(hostname));
-    const key = this.config.apiKey;
-    if (key.startsWith("vk_test_") && !isLocal) {
+    // A dev key on a live site silently loses the customer's impact results,
+    // and live sites rarely run with debug on, so that case warns always. A stg
+    // key on a non-local host is usually a real staging site: debug only.
+    if (env !== "prd" && !isLocal && (env === "dev" || this.config.debug)) {
       logFromCatalog("VEK_TRK_TEST_KEY_NON_LOCAL", "warn", { hostname });
     }
-    if (key.startsWith("vk_live_") && isLocal) {
+    if (env === "prd" && isLocal && this.config.debug) {
       logFromCatalog("VEK_TRK_LIVE_KEY_LOCAL", "warn", { hostname });
     }
   }

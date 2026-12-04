@@ -16,7 +16,7 @@ assignees: []
 - Browser + version (or Node version if used server-side):
 - Framework (Next.js, Vite, CRA, none, etc.):
 - CSP configuration (if relevant):
-- API key type (`vk_test_` or `vk_live_`):
+- API key type (`vk_pub_dev_`, `vk_pub_stg_` or `vk_pub_prd_`; first characters only, never the full key):
 
 ## Steps to Reproduce
 

@@ -1,6 +1,10 @@
 import { ERROR_CATALOG, logFromCatalog, type ErrorCode } from "../src/errors";
 
 describe("errors catalog", () => {
+  test("names only key prefixes VEKTIS actually issues", () => {
+    expect(JSON.stringify(ERROR_CATALOG)).not.toMatch(/vk_test_|vk_live_/);
+  });
+
   test("every ErrorCode has a registered catalog entry", () => {
     const codes: ErrorCode[] = [
       "VEK_TRK_INVALID_API_KEY",
